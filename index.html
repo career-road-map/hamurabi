@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REALM ENGINE — 6-Month War Room · AI Civilization Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;900&family=JetBrains+Mono:wght@300;400;500;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06100A;--bg2:#0A160C;--bg3:#0F1E12;--bg4:#152417;
+  --border:rgba(200,168,75,0.12);--border2:rgba(200,168,75,0.28);
+  --gold:#C8A84B;--gold2:#A88A35;--gold-dim:rgba(200,168,75,0.08);
+  --blood:#8B2A2A;--blood2:#6B1A1A;--blood-dim:rgba(139,42,42,0.1);
+  --stone:#4A5568;--stone-dim:rgba(74,85,104,0.15);
+  --parchment:#E8D5A3;--parchment-dim:rgba(232,213,163,0.06);
+  --green:#2A7A3A;--green-dim:rgba(42,122,58,0.1);
+  --text:#D4C5A0;--muted:#7A6E58;--dim:#3A3428;
+  --display:'Cinzel',serif;--mono:'JetBrains Mono',monospace;--serif:'Crimson Pro',serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);font-size:16px;line-height:1.7;overflow-x:hidden}
+
+/* PARCHMENT TEXTURE */
+body::before{content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.6}
+
+/* ── TICKER ── */
+.ticker-wrap{position:fixed;top:0;left:0;right:0;z-index:200;
+  background:rgba(6,16,10,0.97);border-bottom:1px solid var(--border);height:30px;overflow:hidden}
+.ticker-inner{display:flex;align-items:center;height:30px;
+  animation:ticker 35s linear infinite;white-space:nowrap;width:max-content}
+.tick-item{font-family:var(--mono);font-size:9px;padding:0 28px;
+  letter-spacing:.06em;display:flex;align-items:center;gap:8px;color:var(--muted)}
+.tick-good{color:var(--gold)}.tick-warn{color:#C8A84B}.tick-bad{color:var(--blood)}
+.tick-sep{color:var(--dim);padding:0 4px}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── NAV ── */
+nav{position:sticky;top:30px;z-index:100;
+  background:rgba(6,16,10,0.96);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);padding:0 64px}
+.nav-inner{max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-family:var(--display);font-size:15px;font-weight:700;
+  letter-spacing:.1em;padding:15px 0;display:flex;align-items:center;gap:12px;
+  color:var(--gold)}
+.nav-logo-crown{font-size:14px;animation:sway 4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.nav-links{display:flex;overflow-x:auto;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-btn{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;
+  margin-bottom:-1px;padding:15px 16px;cursor:pointer;transition:all .15s;
+  white-space:nowrap;text-decoration:none;display:block}
+.nav-btn:hover{color:var(--text)}.nav-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+/* ── HERO ── */
+.hero{min-height:calc(100vh - 60px);display:grid;grid-template-columns:1fr 440px;
+  gap:0;align-items:stretch;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 30% 50%,rgba(200,168,75,0.04) 0%,transparent 60%);
+  pointer-events:none;z-index:0}
+.hero-left{padding:80px 60px 80px 72px;display:flex;flex-direction:column;
+  justify-content:center;border-right:1px solid var(--border);position:relative;z-index:1}
+.hero-right{display:flex;align-items:center;justify-content:center;
+  padding:60px 48px;position:relative;z-index:1;background:rgba(10,22,12,0.4)}
+
+.h-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--gold);
+  margin-bottom:28px;display:flex;align-items:center;gap:12px}
+.h-eyebrow::before{content:'⚔';font-size:12px;animation:pulse 3s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.hero-title{font-family:var(--display);font-size:clamp(38px,5.5vw,68px);
+  font-weight:900;line-height:.95;letter-spacing:.02em;margin-bottom:12px}
+.hero-title .gold{color:var(--gold)}
+.hero-title .blood{color:var(--blood)}
+.hero-sub{font-family:var(--display);font-size:clamp(14px,1.6vw,18px);
+  font-weight:400;color:var(--muted);letter-spacing:.06em;
+  margin-bottom:32px;line-height:1.4;font-style:italic}
+.hero-body{font-size:15px;color:rgba(212,197,160,0.55);
+  line-height:1.85;max-width:480px;margin-bottom:40px;font-weight:300}
+
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--border);border:1px solid var(--border);
+  border-radius:6px;overflow:hidden;margin-bottom:36px}
+.hs{background:var(--bg2);padding:16px 14px}
+.hs-num{font-family:var(--display);font-size:20px;font-weight:700;
+  color:var(--gold);line-height:1;margin-bottom:4px}
+.hs-label{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em}
+
+.btn-row{display:flex;gap:12px;flex-wrap:wrap}
+.btn-gold{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  padding:12px 26px;border-radius:4px;background:var(--gold);color:#000;
+  font-weight:500;text-decoration:none;transition:all .2s;border:none;cursor:pointer;display:inline-block}
+.btn-gold:hover{background:var(--gold2);transform:translateY(-1px)}
+.btn-ghost{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  padding:12px 26px;border-radius:4px;background:transparent;color:var(--gold);
+  font-weight:400;text-decoration:none;transition:all .2s;border:1px solid var(--border2);display:inline-block}
+.btn-ghost:hover{background:var(--gold-dim)}
+
+/* KINGDOM STATUS PANEL */
+.kingdom-panel{width:100%;max-width:360px}
+.kp-header{font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--gold);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;padding-bottom:10px;
+  border-bottom:1px solid var(--border)}
+.kp-header::before{content:'◆';font-size:8px;color:var(--gold)}
+.kp-metric{background:var(--bg3);border:1px solid var(--border);
+  border-radius:6px;padding:14px 16px;margin-bottom:8px}
+.kpm-label{font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.kpm-bar{height:4px;background:var(--dim);border-radius:100px;overflow:hidden;margin-bottom:6px}
+.kpm-fill{height:100%;border-radius:100px;transition:width 1s ease}
+.kpm-values{display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:11px}
+.chronicle{background:rgba(139,42,42,0.06);border:1px solid rgba(139,42,42,0.2);
+  border-radius:6px;padding:14px 16px;margin-bottom:8px;
+  font-family:var(--mono);font-size:10px;line-height:1.9}
+.chronicle-hdr{color:rgba(200,168,75,0.5);letter-spacing:.08em;text-transform:uppercase;
+  font-size:8px;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px}
+.ci{display:flex;gap:8px}.ci-year{color:var(--gold);flex-shrink:0}.ci-evt{color:rgba(212,197,160,0.4)}
+.advisor-row{background:var(--gold-dim);border:1px solid var(--border2);
+  border-radius:6px;padding:14px 16px;display:flex;align-items:flex-start;gap:14px}
+.ar-avatar{width:36px;height:36px;border-radius:4px;background:var(--bg4);
+  border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0}
+.ar-name{font-family:var(--mono);font-size:9px;color:var(--gold);
+  letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.ar-speech{font-family:var(--serif);font-size:12px;font-style:italic;
+  color:rgba(212,197,160,0.6);line-height:1.5}
+
+/* ── SHARED ── */
+main{position:relative;z-index:1;padding-top:30px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 64px}
+section{padding:80px 0}
+.s-tag{font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--gold);
+  margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.s-tag::before{content:'';display:block;width:20px;height:1px;background:var(--gold)}
+.s-title{font-family:var(--display);font-size:clamp(26px,3.8vw,48px);
+  font-weight:700;line-height:1.05;letter-spacing:.01em;margin-bottom:16px}
+.s-title .gold{color:var(--gold)}.s-title .blood{color:var(--blood)}
+.s-body{font-size:15px;color:rgba(212,197,160,0.5);line-height:1.85;
+  max-width:640px;margin-bottom:44px;font-weight:300}
+.divider{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+
+/* ── TIMELINE ── */
+.tl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.tl-phase{background:var(--bg2);padding:36px 30px;position:relative;overflow:hidden}
+.tl-phase::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.tl-phase.p1::before{background:linear-gradient(90deg,var(--gold),transparent)}
+.tl-phase.p2::before{background:linear-gradient(90deg,#5A8A6A,transparent)}
+.tl-phase.p3::before{background:linear-gradient(90deg,var(--blood),transparent)}
+.tl-bg{font-family:var(--display);font-size:80px;font-weight:900;
+  position:absolute;top:8px;right:16px;opacity:.04;line-height:1}
+.tl-tag{font-family:var(--mono);font-size:9px;letter-spacing:.12em;
+  text-transform:uppercase;margin-bottom:10px}
+.p1 .tl-tag{color:var(--gold)}.p2 .tl-tag{color:#5A8A6A}.p3 .tl-tag{color:var(--blood)}
+.tl-title{font-family:var(--display);font-size:20px;font-weight:700;margin-bottom:6px}
+.tl-dates{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:14px}
+.tl-body{font-size:13px;color:rgba(212,197,160,0.45);line-height:1.7;margin-bottom:16px;font-weight:300}
+.tl-list{display:flex;flex-direction:column;gap:5px}
+.tl-item{font-family:var(--mono);font-size:11px;color:var(--muted);
+  display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.p1 .tl-item::before{content:'→';color:var(--gold);flex-shrink:0}
+.p2 .tl-item::before{content:'→';color:#5A8A6A;flex-shrink:0}
+.p3 .tl-item::before{content:'→';color:var(--blood);flex-shrink:0}
+
+/* ── ELON ── */
+.elon-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;
+  background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:32px}
+.elon-card{background:var(--bg3);padding:28px 26px}
+.ec-eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:.12em;
+  text-transform:uppercase;margin-bottom:12px}
+.ec-eyebrow.blood{color:var(--blood)}.ec-eyebrow.gold{color:var(--gold)}
+.ec-title{font-family:var(--display);font-size:17px;font-weight:700;
+  margin-bottom:12px;line-height:1.2}
+.ec-body{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;font-weight:300}
+.ec-box{font-family:var(--mono);font-size:10px;border-radius:4px;padding:9px 12px;line-height:1.6}
+.ec-box.blood{color:rgba(200,100,100,0.8);background:var(--blood-dim);border:1px solid rgba(139,42,42,0.2)}
+.ec-box.gold{color:rgba(200,168,75,0.8);background:var(--gold-dim);border:1px solid var(--border2)}
+.daily-blood{background:var(--blood);border-radius:8px;padding:36px 40px;
+  position:relative;overflow:hidden}
+.daily-blood::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.03) 3px,rgba(0,0,0,0.03) 6px);
+  pointer-events:none}
+.daily-blood-title{font-family:var(--display);font-size:clamp(18px,2.5vw,28px);
+  font-weight:700;color:#fff;line-height:1.1;margin-bottom:18px;position:relative;z-index:1}
+.daily-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;position:relative;z-index:1}
+.dc{background:rgba(0,0,0,0.15);border-radius:6px;padding:14px 16px}
+.dc-label{font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.35);
+  margin-bottom:5px;letter-spacing:.06em;text-transform:uppercase}
+.dc-body{font-size:11px;color:rgba(255,255,255,0.65);line-height:1.6}
+
+/* ── IGCSE ── */
+.subj-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:28px}
+.subj-card{background:var(--bg3);border:1px solid var(--border);
+  border-radius:6px;padding:16px 14px;transition:border-color .2s}
+.subj-card:hover{border-color:var(--border2)}
+.sc-code{font-family:var(--mono);font-size:10px;color:var(--gold);margin-bottom:6px}
+.sc-name{font-size:12px;font-weight:600;margin-bottom:5px;font-family:var(--display);letter-spacing:.04em}
+.sc-weeks{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px}
+.sc-bar{height:3px;background:var(--dim);border-radius:100px;overflow:hidden}
+.sc-fill{height:100%;background:var(--gold);border-radius:100px}
+.sc-map{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.55;font-weight:300}
+
+.routine-table{background:var(--bg3);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.rt-hdr{padding:12px 20px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--gold);border-bottom:1px solid var(--border);background:var(--gold-dim)}
+.rt-row{display:grid;grid-template-columns:100px 1fr 110px;padding:11px 20px;
+  border-bottom:1px solid var(--border);font-size:12px;align-items:center;gap:18px;
+  transition:background .15s}
+.rt-row:last-child{border-bottom:none}
+.rt-row:hover{background:var(--gold-dim)}
+.rt-time{font-family:var(--mono);font-size:10px;color:var(--gold)}
+.rt-task{color:rgba(212,197,160,0.6);line-height:1.5}
+.rt-type{font-family:var(--mono);font-size:9px;text-align:right;letter-spacing:.04em}
+.rt-type.igcse{color:var(--gold)}.rt-type.proj{color:#5A8A6A}.rt-type.rest{color:var(--muted)}
+
+/* ── PROJECTS ── */
+.phase-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:14px}
+.ph-badge{padding:4px 12px;border-radius:3px;font-size:9px}
+.ph-badge.study{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(200,168,75,0.2)}
+.ph-badge.build{background:rgba(90,138,106,0.1);color:#5A8A6A;border:1px solid rgba(90,138,106,0.2)}
+
+.proj-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:32px}
+.proj-card{background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:22px;transition:all .2s;position:relative;overflow:hidden}
+.proj-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.proj-card.p6{grid-column:1/-1;border-color:rgba(200,168,75,0.2);background:rgba(200,168,75,0.03)}
+.proj-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
+.pj-num{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:3px;
+  background:var(--gold-dim);color:var(--gold);border:1px solid var(--border2);
+  flex-shrink:0;margin-top:2px;white-space:nowrap}
+.pj-title{font-family:var(--display);font-size:16px;font-weight:700;line-height:1.2;letter-spacing:.02em}
+.pj-week{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px}
+.pj-desc{font-size:12px;color:var(--muted);line-height:1.65;margin-bottom:12px;font-weight:300}
+.pj-igcse{font-family:var(--mono);font-size:10px;color:var(--gold);
+  border-top:1px solid var(--border);padding-top:10px;margin-bottom:10px;line-height:1.6}
+.pj-tags{display:flex;flex-wrap:wrap;gap:5px}
+.pj-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:3px;
+  background:var(--bg4);border:1px solid var(--dim);color:var(--muted)}
+.mvp-badge{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:3px;
+  background:rgba(139,42,42,0.15);color:var(--blood);border:1px solid rgba(139,42,42,0.25);margin-left:8px}
+
+/* ── AI ADVISOR SECTION ── */
+.advisor-section{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.advisor-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px}
+.adv-card{background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:24px 20px;transition:border-color .2s}
+.adv-card:hover{border-color:var(--border2)}
+.adv-role{font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.adv-icon{font-size:28px;margin-bottom:12px;line-height:1}
+.adv-name{font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:8px;letter-spacing:.04em}
+.adv-desc{font-size:12px;color:var(--muted);line-height:1.65;margin-bottom:14px;font-weight:300}
+.adv-sample{background:var(--bg4);border:1px solid var(--border);border-radius:4px;
+  padding:10px 12px;font-family:var(--serif);font-size:12px;font-style:italic;
+  color:rgba(212,197,160,0.65);line-height:1.5}
+.adv-sample::before{content:'"';color:var(--gold);font-size:16px}
+.adv-sample::after{content:'"';color:var(--gold);font-size:16px}
+
+/* CHAT DEMO */
+.chat-demo{background:var(--bg4);border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.cd-header{background:var(--bg3);padding:12px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px}
+.cd-title{font-family:var(--display);font-size:13px;font-weight:600;color:var(--gold);letter-spacing:.04em}
+.cd-year{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.cd-body{padding:20px;display:flex;flex-direction:column;gap:12px;max-height:480px;overflow-y:auto}
+.cm{padding:10px 14px;border-radius:6px;font-size:13px;line-height:1.6;max-width:88%}
+.cm.player{background:var(--gold-dim);border:1px solid var(--border2);color:var(--text);
+  align-self:flex-end;border-radius:6px 6px 2px 6px;font-family:var(--serif)}
+.cm.advisor{background:var(--bg3);border:1px solid var(--border);color:var(--text);
+  align-self:flex-start;border-radius:6px 6px 6px 2px}
+.cm-who{font-family:var(--mono);font-size:8px;letter-spacing:.08em;
+  text-transform:uppercase;margin-bottom:5px;color:var(--gold)}
+.cm.player .cm-who{color:var(--muted);text-align:right}
+.cm.event{background:rgba(139,42,42,0.08);border:1px solid rgba(139,42,42,0.2);
+  color:rgba(212,197,160,0.7);align-self:center;text-align:center;
+  font-family:var(--mono);font-size:10px;letter-spacing:.04em;max-width:100%;border-radius:4px}
+
+/* ── MARKET ── */
+.mkt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.mkt-card{background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:22px 18px;transition:border-color .2s}
+.mkt-card:hover{border-color:var(--border2)}
+.mkt-num{font-family:var(--display);font-size:30px;font-weight:700;
+  color:var(--gold);line-height:1;margin-bottom:6px}
+.mkt-label{font-size:12px;color:var(--muted);line-height:1.5;font-weight:300}
+
+.earn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.earn-card{background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:24px 20px;text-align:center;transition:border-color .2s}
+.earn-card:hover{border-color:var(--border2)}
+.ec-scen{font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;margin-bottom:10px}
+.ec-mo{font-family:var(--display);font-size:28px;font-weight:700;line-height:1;margin-bottom:5px}
+.ec-ann{font-family:var(--mono);font-size:11px;margin-bottom:10px}
+.ec-body{font-size:11px;color:var(--muted);line-height:1.6;font-weight:300}
+.earn-card.bear .ec-scen,.earn-card.bear .ec-mo{color:var(--blood)}
+.earn-card.bear .ec-ann{color:rgba(139,42,42,0.5)}
+.earn-card.base .ec-scen,.earn-card.base .ec-mo{color:var(--gold)}
+.earn-card.base .ec-ann{color:rgba(200,168,75,0.5)}
+.earn-card.bull .ec-scen,.earn-card.bull .ec-mo{color:#5A8A6A}
+.earn-card.bull .ec-ann{color:rgba(90,138,106,0.5)}
+
+/* STACK */
+.stack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:32px}
+.stack-card{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:22px 20px}
+.sk-layer{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.sk-layer.gold{color:var(--gold)}.sk-layer.green{color:#5A8A6A}.sk-layer.blood{color:var(--blood)}
+.sk-name{font-size:14px;font-weight:600;margin-bottom:8px;font-family:var(--display);letter-spacing:.04em}
+.sk-body{font-size:12px;color:var(--muted);line-height:1.65;margin-bottom:10px;font-weight:300}
+.sk-tech{font-family:var(--mono);font-size:10px;color:var(--dim);
+  background:var(--bg4);border:1px solid var(--dim);border-radius:3px;
+  padding:3px 8px;display:inline-block}
+
+/* ── ROADMAP ── */
+.rm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.rm-card{background:var(--bg2);padding:28px 22px;position:relative;overflow:hidden}
+.rm-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.rm-card.q1::before{background:var(--gold)}.rm-card.q2::before{background:#5A8A6A}
+.rm-card.q3::before{background:var(--blood)}.rm-card.q4::before{background:var(--stone)}
+.rm-qtr{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:9px}
+.rm-card.q1 .rm-qtr{color:var(--gold)}.rm-card.q2 .rm-qtr{color:#5A8A6A}
+.rm-card.q3 .rm-qtr{color:var(--blood)}.rm-card.q4 .rm-qtr{color:var(--stone)}
+.rm-title{font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:12px;line-height:1.2;letter-spacing:.04em}
+.rm-list{display:flex;flex-direction:column;gap:5px}
+.rm-item{font-size:11px;color:var(--muted);display:flex;gap:6px;line-height:1.5;font-weight:300}
+.rm-item::before{content:'·';flex-shrink:0;color:var(--dim)}
+
+/* ── CLOSING ── */
+.closing{background:linear-gradient(160deg,#0A0600,#14080A);
+  border-top:2px solid var(--gold);padding:96px 72px;
+  text-align:center;position:relative;overflow:hidden}
+.closing::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(200,168,75,0.06) 0%,transparent 60%);
+  pointer-events:none}
+.cl-crown{font-size:48px;margin-bottom:20px;display:block;line-height:1}
+.cl-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(200,168,75,0.4);margin-bottom:18px}
+.cl-title{font-family:var(--display);font-size:clamp(32px,5.5vw,64px);
+  font-weight:900;line-height:.96;letter-spacing:.02em;
+  color:var(--gold);margin-bottom:20px;max-width:800px;margin-left:auto;margin-right:auto}
+.cl-body{font-family:var(--serif);font-size:16px;color:rgba(212,197,160,0.5);
+  line-height:1.85;max-width:560px;margin:0 auto 36px;font-style:italic}
+.cl-stats{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;margin-bottom:40px}
+.cl-stat .csn{font-family:var(--display);font-size:34px;font-weight:900;
+  color:var(--gold);line-height:1}
+.cl-stat .csl{font-family:var(--mono);font-size:9px;letter-spacing:.08em;
+  color:rgba(200,168,75,0.4);margin-top:4px}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:26px 64px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.footer-l,.footer-r{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.05em}
+
+/* RESPONSIVE */
+@media(max-width:1100px){
+  .hero{grid-template-columns:1fr}.hero-right{display:none}
+  .tl-grid,.elon-grid,.rm-grid{grid-template-columns:1fr}
+  .proj-grid,.stack-grid{grid-template-columns:1fr}
+  .subj-grid,.advisor-grid{grid-template-columns:repeat(2,1fr)}
+  .mkt-grid{grid-template-columns:1fr 1fr}
+  nav,.wrap,footer,.closing{padding-left:32px;padding-right:32px}
+  .hero-left{padding:60px 32px}
+}
+@media(max-width:640px){
+  .subj-grid{grid-template-columns:1fr 1fr}
+  .earn-grid,.mkt-grid{grid-template-columns:1fr}
+  .advisor-grid{grid-template-columns:1fr}
+  .daily-cols{grid-template-columns:1fr}
+  .rm-grid{grid-template-columns:1fr 1fr}
+  .rt-row{grid-template-columns:80px 1fr}
+  nav,.wrap,footer,.closing{padding-left:20px;padding-right:20px}
+  .hero-left{padding:50px 20px}
+}
+</style>
+</head>
+<body>
+
+<!-- TICKER — kingdom events -->
+<div class="ticker-wrap">
+  <div class="ticker-inner">
+    <div class="tick-item">THE KINGDOM OF VALDRIS<span class="tick-good">HARVEST SURPLUS · +340 BUSHELS</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">NORTHERN PROVINCES<span class="tick-warn">PLAGUE SPREADING · 12% POPULATION AFFECTED</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">MERCHANT GUILD<span class="tick-good">TRADE ROUTE OPENED · +45 GOLD/MONTH</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">RIVAL KINGDOM MORDAN<span class="tick-bad">ARMY MOBILISING · BORDER TENSIONS HIGH</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">ROYAL TREASURY<span class="tick-warn">RESERVES AT 23% · TAXATION DEBATE ACTIVE</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">AI MINISTER COUNCIL<span class="tick-good">5 ADVISORS ACTIVE · MEMORY: 847 TURNS</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">THE KINGDOM OF VALDRIS<span class="tick-good">HARVEST SURPLUS · +340 BUSHELS</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">NORTHERN PROVINCES<span class="tick-warn">PLAGUE SPREADING · 12% POPULATION AFFECTED</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">MERCHANT GUILD<span class="tick-good">TRADE ROUTE OPENED · +45 GOLD/MONTH</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">RIVAL KINGDOM MORDAN<span class="tick-bad">ARMY MOBILISING · BORDER TENSIONS HIGH</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">ROYAL TREASURY<span class="tick-warn">RESERVES AT 23% · TAXATION DEBATE ACTIVE</span></div><span class="tick-sep">⚔</span>
+    <div class="tick-item">AI MINISTER COUNCIL<span class="tick-good">5 ADVISORS ACTIVE · MEMORY: 847 TURNS</span></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div style="display:flex;align-items:center;gap:16px">
+      <div class="nav-logo"><span class="nav-logo-crown">♛</span>REALM ENGINE</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.06em">// AI CIVILIZATION SIMULATOR · WAR ROOM</div>
+    </div>
+    <div class="nav-links">
+      <a href="#mission" class="nav-btn active">Mission</a>
+      <a href="#hamurabi" class="nav-btn">Hamurabi</a>
+      <a href="#timeline" class="nav-btn">Timeline</a>
+      <a href="#igcse" class="nav-btn">IGCSE</a>
+      <a href="#projects" class="nav-btn">Projects</a>
+      <a href="#advisors" class="nav-btn">AI Advisors</a>
+      <a href="#market" class="nav-btn">Market</a>
+      <a href="#roadmap" class="nav-btn">Roadmap</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<div class="hero" id="mission">
+  <div class="hero-left">
+    <div class="h-eyebrow">REALM ENGINE · SIX MONTH WAR ROOM · INITIATED JUN 2026</div>
+    <div class="hero-title">
+      The World's First<br>
+      <span class="gold">AI Civilization</span><br>
+      <span class="blood">Simulator.</span>
+    </div>
+    <div class="hero-sub">Every citizen thinks. Every minister remembers. Every kingdom breathes.</div>
+
+    <div style="background:rgba(200,168,75,0.06);border-left:2px solid var(--gold);border-radius:0 6px 6px 0;padding:16px 20px;margin-bottom:22px">
+      <div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:8px">// The origin · Hamurabi · 1968</div>
+      <p style="font-family:var(--serif);font-size:14px;font-style:italic;color:rgba(212,197,160,0.75);line-height:1.75">In 1968, a programmer named Doug Dyment wrote a game called Hamurabi on a DEC PDP-8 mainframe. You played as the ruler of ancient Babylon. Each turn you decided how much grain to feed your people, how much land to buy or sell, and how much to plant. A random event — drought, plague, rats — might destroy your harvest. The entire game was printed text on a teletype machine. No graphics. No sound. No animation. It was played and replayed for decades, influencing SimCity, Civilization, and every resource-management game ever made. Realm Engine begins where Hamurabi ended — and takes fifty-six years of AI progress to rebuild what Dyment imagined.</p>
+    </div>
+
+    <p class="hero-body">Civilization VII has fixed rules. Crusader Kings III has scripted events. Every strategy game ever built uses AI that follows predetermined logic. Realm Engine is different — and it is built in Godot from Day 1. Every citizen, minister, merchant, and general is a live AI agent capable of conversation, memory, independent reasoning, and genuine surprise. The Python backend drives the kingdom logic. The Godot frontend renders it visually from the first week of the build. No two games are alike. No outcome is predetermined. This is what 10,000 hours of gaming has been building toward.</p>
+    <div class="hero-stats">
+      <div class="hs"><div class="hs-num">10K</div><div class="hs-label">Gaming hours · the insight</div></div>
+      <div class="hs"><div class="hs-num">$50K</div><div class="hs-label">Seed · 1 Jan 2027</div></div>
+      <div class="hs"><div class="hs-num">0</div><div class="hs-label">Days to waste</div></div>
+    </div>
+    <div class="btn-row">
+      <a href="#projects" class="btn-gold">See the build plan</a>
+      <a href="#hamurabi" class="btn-ghost">The Hamurabi story</a>
+      <a href="#advisors" class="btn-ghost">Meet the AI advisors</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="kingdom-panel">
+      <div class="kp-header">KINGDOM OF VALDRIS · YEAR 47 · TURN 847</div>
+      <div class="kp-metric">
+        <div class="kpm-label">Population</div>
+        <div class="kpm-bar"><div class="kpm-fill" style="width:62%;background:var(--gold)"></div></div>
+        <div class="kpm-values"><span style="color:var(--gold);font-family:var(--mono);font-size:12px;font-weight:700">6,200</span><span style="color:var(--muted);font-family:var(--mono);font-size:10px">MAX 10K</span></div>
+      </div>
+      <div class="kp-metric">
+        <div class="kpm-label">Food Reserves</div>
+        <div class="kpm-bar"><div class="kpm-fill" style="width:34%;background:#8B6A2A"></div></div>
+        <div class="kpm-values"><span style="color:#C8A84B;font-family:var(--mono);font-size:12px;font-weight:700">2,040 bu</span><span style="color:var(--blood);font-family:var(--mono);font-size:10px">⚠ LOW</span></div>
+      </div>
+      <div class="kp-metric">
+        <div class="kpm-label">Treasury</div>
+        <div class="kpm-bar"><div class="kpm-fill" style="width:23%;background:var(--blood)"></div></div>
+        <div class="kpm-values"><span style="color:var(--blood);font-family:var(--mono);font-size:12px;font-weight:700">847 gold</span><span style="color:var(--muted);font-family:var(--mono);font-size:10px">CRITICAL</span></div>
+      </div>
+      <div class="chronicle">
+        <div class="chronicle-hdr">// Chronicle of Events</div>
+        <div class="ci"><span class="ci-year">Y47</span><span class="ci-evt">Northern plague claims 340 souls. Physicians overwhelmed.</span></div>
+        <div class="ci"><span class="ci-year">Y46</span><span class="ci-evt">Merchant Aldric opens trade with Mordan. Treasury +200.</span></div>
+        <div class="ci"><span class="ci-year">Y45</span><span class="ci-evt">Drought halves harvest. Minister Seraph warns of famine.</span></div>
+        <div class="ci"><span class="ci-year">Y44</span><span class="ci-evt">General Vorak repels border raid. 80 soldiers lost.</span></div>
+      </div>
+      <div class="advisor-row">
+        <div class="ar-avatar">🏛</div>
+        <div>
+          <div class="ar-name">Minister Seraph · Royal Advisor</div>
+          <div class="ar-speech">Your Majesty, the treasury cannot sustain both the army and the plague response. I recommend we seek a loan from the Merchant Guild — at cost.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HAMURABI -->
+<div style="background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:80px 0" id="hamurabi">
+<div class="wrap">
+  <div class="s-tag">The Origin · 1968 → 2027</div>
+  <div class="s-title">Hamurabi.<br>The game that<br><span class="gold">started everything.</span></div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start;margin-bottom:48px">
+    <div>
+      <p style="font-family:var(--serif);font-size:17px;font-weight:300;font-style:italic;color:var(--text);line-height:1.75;border-left:2px solid var(--gold);padding-left:24px;margin-bottom:24px">In 1968, a single programmer wrote a game that would shape the next sixty years of game design — without intending to. He was not building an entertainment product. He was demonstrating that a computer could model a system of competing needs, scarce resources, and uncertain outcomes. He called it Hamurabi.</p>
+      <p style="font-size:14px;color:rgba(212,197,160,0.5);line-height:1.85;font-weight:300;margin-bottom:20px">Doug Dyment, a programmer at DEC, wrote the original game in FOCAL — a programming language for the PDP-8 minicomputer. The game was later rewritten in BASIC by David Ahl and published in 1973 in a book called <em>101 BASIC Computer Games</em>, which sold over a million copies and introduced an entire generation to programming through play. The game had no graphics of any kind. All output was printed text on a teletype terminal. The player was the ruler of ancient Sumerian Babylon — the city of Hamurabi, the famous lawgiver — and was tasked with governing a kingdom across ten years of rule.</p>
+      <p style="font-size:14px;color:rgba(212,197,160,0.5);line-height:1.85;font-weight:300;margin-bottom:20px">Each turn, the computer reported the current state of the kingdom: how many people lived there, how many bushels of grain were in storage, how many acres of land were owned, and how much grain was needed to feed the population. A random impeach rat would sometimes eat a portion of the granary. A random drought might halve the harvest. The player made three decisions each turn: how much land to buy or sell, how many bushels to plant, and how much grain to feed the people. Too little food caused starvation and population decline. Too much spending on land left nothing for grain. An unexpected plague might kill half the city regardless of the player's decisions.</p>
+      <p style="font-size:14px;color:rgba(212,197,160,0.5);line-height:1.85;font-weight:300">There was no win condition beyond surviving ten turns. At the end, the game calculated your efficiency rating and compared you to the greatest rulers of history. The final printout told you whether the people were revolting or thriving, and whether history would remember your name. That was the entire game. It was played and replayed obsessively on mainframes and personal computers across the 1970s, 1980s, and 1990s — and it directly influenced Will Wright when he designed SimCity, Sid Meier when he designed Civilization, and every resource-management and strategy game that followed.</p>
+    </div>
+    <div>
+      <!-- HAMURABI TERMINAL RECREATION -->
+      <div style="background:#000;border:1px solid rgba(200,168,75,0.2);border-radius:6px;overflow:hidden;margin-bottom:20px">
+        <div style="background:#0A0A0A;padding:10px 16px;border-bottom:1px solid rgba(200,168,75,0.1);display:flex;align-items:center;gap:8px">
+          <div style="width:9px;height:9px;border-radius:50%;background:#8B2A2A"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:#8B6A2A"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:#2A6A2A"></div>
+          <span style="font-family:var(--mono);font-size:9px;color:#555;margin-left:8px">HAMURABI.BAS · DEC PDP-8 · 1968</span>
+        </div>
+        <div style="padding:20px;font-family:var(--mono);font-size:11px;line-height:2;color:#8A9A7A">
+          <div style="color:#5A6A4A">HAMURABI - CREATED BY DOUG DYMENT, 1968</div>
+          <div style="color:#5A6A4A">ADAPTED BY DAVID AHL FOR 101 BASIC COMPUTER GAMES, 1973</div>
+          <div style="margin-top:8px;color:#7A8A6A">TRY YOUR HAND AT GOVERNING ANCIENT SUMERIA</div>
+          <div style="color:#7A8A6A">FOR 10 YEARS. GOOD LUCK!</div>
+          <div style="margin-top:12px;color:var(--gold)">HAMURABI: I BEG TO REPORT TO YOU,</div>
+          <div style="color:var(--gold)">IN YEAR 1, 0 PEOPLE STARVED,</div>
+          <div style="color:var(--gold)">3 CAME TO THE CITY.</div>
+          <div style="color:var(--gold)">POPULATION IS NOW 100.</div>
+          <div style="color:var(--gold)">THE CITY NOW OWNS 1000 ACRES.</div>
+          <div style="color:var(--gold)">YOU HARVESTED 3 BUSHELS PER ACRE.</div>
+          <div style="color:var(--gold)">RATS ATE 200 BUSHELS.</div>
+          <div style="color:var(--gold)">YOU NOW HAVE 2800 BUSHELS IN STORE.</div>
+          <div style="margin-top:10px;color:#9AAA8A">HOW MANY ACRES DO YOU WISH TO BUY? <span style="color:#fff">_</span></div>
+        </div>
+      </div>
+      <div style="background:var(--gold-dim);border:1px solid var(--border2);border-radius:6px;padding:16px 18px">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">// What made it revolutionary</div>
+        <p style="font-size:12px;color:rgba(212,197,160,0.6);line-height:1.7;font-weight:300">Hamurabi demonstrated three things no game had demonstrated before: that a computer could model causality (my decision to plant less grain caused my people to starve), that randomness and strategy could coexist (the rat attack was random but the granary management was a skill), and that governing a system of competing needs was inherently compelling even without graphics. Every strategy game made since 1968 is built on those three insights.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- THE LINEAGE -->
+  <div style="font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:12px"><span style="display:block;width:20px;height:1px;background:var(--gold)"></span>// The lineage · 1968 → 2027 · 59 years of evolution</div>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:40px">
+    <div style="background:var(--bg3);padding:20px 16px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);margin-bottom:6px">1968</div>
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:8px;letter-spacing:.04em">Hamurabi</div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.6;font-weight:300">Text only. 3 decisions per turn. 5 integers. Introduced the world to systems thinking through play.</p>
+    </div>
+    <div style="background:var(--bg3);padding:20px 16px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);margin-bottom:6px">1989</div>
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:8px;letter-spacing:.04em">SimCity</div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.6;font-weight:300">Added visual maps. Citizens were statistics, not characters. Will Wright cited Hamurabi directly as the inspiration.</p>
+    </div>
+    <div style="background:var(--bg3);padding:20px 16px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);margin-bottom:6px">1991</div>
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:8px;letter-spacing:.04em">Civilization</div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.6;font-weight:300">Added history, leaders, and diplomacy. NPCs followed fixed logic trees — no real intelligence.</p>
+    </div>
+    <div style="background:var(--bg3);padding:20px 16px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);margin-bottom:6px">2012</div>
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:8px;letter-spacing:.04em">Crusader Kings II</div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.6;font-weight:300">Added character personalities and relationships. But every personality trait was a scripted stat modifier — not genuine reasoning.</p>
+    </div>
+    <div style="background:var(--bg3);padding:20px 16px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);margin-bottom:6px">2024</div>
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:8px;letter-spacing:.04em">Civilization VII</div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.6;font-weight:300">State of the art. Stunning visuals. AI leaders still follow predetermined logic. No character can be asked why.</p>
+    </div>
+    <div style="background:rgba(200,168,75,0.06);border-left:1px solid var(--gold);padding:20px 16px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);margin-bottom:6px">2027</div>
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:8px;letter-spacing:.04em;color:var(--gold)">Realm Engine</div>
+      <p style="font-size:11px;color:rgba(212,197,160,0.6);line-height:1.6;font-weight:300">Every advisor reasons. Every citizen remembers. Every kingdom breathes. Built in Harare. $50,000 seed. 6 months. One developer.</p>
+    </div>
+  </div>
+
+  <!-- WHAT REALM ENGINE INHERITS -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:24px 22px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px">// What Realm Engine inherits from Hamurabi</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:12px;align-items:flex-start;font-size:13px"><span style="color:var(--gold);flex-shrink:0;font-family:var(--mono)">→</span><div><strong style="color:var(--text);font-family:var(--serif)">Systems causality.</strong><span style="color:var(--muted);font-weight:300"> Your decision to underfeed the population this turn creates a morale problem three turns from now. Hamurabi was the first game to teach this. Realm Engine extends it to a hundred simultaneous cause-and-effect chains.</span></div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;font-size:13px"><span style="color:var(--gold);flex-shrink:0;font-family:var(--mono)">→</span><div><strong style="color:var(--text);font-family:var(--serif)">Scarcity as drama.</strong><span style="color:var(--muted);font-weight:300"> Hamurabi's 2,800 bushels felt precious because they were the only thing standing between your people and starvation. Realm Engine's 847 gold feels the same way — and General Vorak wants some of it for the army while Physician Miriam needs it for the plague.</span></div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;font-size:13px"><span style="color:var(--gold);flex-shrink:0;font-family:var(--mono)">→</span><div><strong style="color:var(--text);font-family:var(--serif)">The one-more-turn compulsion.</strong><span style="color:var(--muted);font-weight:300"> Hamurabi players governed for ten turns and immediately started again. Not because of graphics or music — because the system was alive and their decisions mattered. Realm Engine is designed to produce the same compulsion, with AI that makes every session unique.</span></div></div>
+      </div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:24px 22px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--blood);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px">// What Realm Engine adds that Hamurabi could not</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:12px;align-items:flex-start;font-size:13px"><span style="color:var(--blood);flex-shrink:0;font-family:var(--mono)">→</span><div><strong style="color:var(--text);font-family:var(--serif)">Characters who remember.</strong><span style="color:var(--muted);font-weight:300"> Hamurabi had no NPCs. Realm Engine has five AI advisors who remember every decision you made in the last fifty turns — and whose advice is shaped by that history. Vorak still resents the time you ignored his warning about Mordan.</span></div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;font-size:13px"><span style="color:var(--blood);flex-shrink:0;font-family:var(--mono)">→</span><div><strong style="color:var(--text);font-family:var(--serif)">Characters who disagree.</strong><span style="color:var(--muted);font-weight:300"> Hamurabi gave you numbers. Realm Engine gives you five intelligent advisors who disagree with each other based on genuinely different values, priorities, and memories. You have to choose between them — and live with who you trusted.</span></div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start;font-size:13px"><span style="color:var(--blood);flex-shrink:0;font-family:var(--mono)">→</span><div><strong style="color:var(--text);font-family:var(--serif)">A world that talks back.</strong><span style="color:var(--muted);font-weight:300"> In Hamurabi, you entered numbers and received numbers. In Realm Engine, you ask your Minister a question and receive a reasoned answer in character. You can push back. You can ask why. The game has a voice. Hamurabi could only be imagined. Realm Engine can be heard.</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- TIMELINE -->
+<div class="divider" id="timeline">
+<div class="wrap"><div style="padding:64px 0 0">
+  <div class="s-tag">Mission Timeline</div>
+  <div class="s-title">Three phases.<br><span class="blood">No permission required.</span></div>
+</div></div>
+<div style="max-width:1280px;margin:0 auto;padding:24px 64px 64px">
+  <div class="tl-grid">
+    <div class="tl-phase p1">
+      <div class="tl-bg">I</div>
+      <div class="tl-tag">// Phase 1 · Scrolls & Code</div>
+      <div class="tl-title">IGCSE + Foundation</div>
+      <div class="tl-dates">Jun 2026 → Sep 2026 · 3 months</div>
+      <p class="tl-body">Five IGCSE subjects studied as engineering tools — every topic mapped to a Realm Engine component. P01 and P02 built simultaneously with study. The kingdom state engine and the first AI advisor are alive before the exam.</p>
+      <div class="tl-list">
+        <div class="tl-item">Maths 0580 — probability for event systems, statistics for population models</div>
+        <div class="tl-item">Chemistry 0620 — equilibrium for kingdom stability, rate of reaction for economic cascades</div>
+        <div class="tl-item">Physics 0625 — energy systems map to resource flows, wave equations to population cycles</div>
+        <div class="tl-item">Computer Science 0478 — agent algorithms, state machines, pseudocode first always</div>
+        <div class="tl-item">English 0500 — every AI advisor's dialogue is a directed writing exercise</div>
+        <div class="tl-item">P01: Kingdom State Engine — alive by Week 2</div>
+        <div class="tl-item">P02: First AI Advisor (Minister) — alive by Week 4</div>
+        <div class="tl-item">P03: Economy & Event Engine — alive by Week 10</div>
+        <div class="tl-item">P04: Godot visual interface built in parallel — alive by Week 12</div>
+        <div class="tl-item">Backend and Godot connected via WebSocket from Week 3</div>
+      </div>
+    </div>
+    <div class="tl-phase p2">
+      <div class="tl-bg">II</div>
+      <div class="tl-tag">// Phase 2 · The Forge</div>
+      <div class="tl-title">Full-Time Build</div>
+      <div class="tl-dates">Sep 2026 → Nov 2026 · 2 months</div>
+      <p class="tl-body">IGCSE done. The forge is lit. 10–14 hour days, 6 days a week. P05 and P06 completed. The full advisor council lives. Neighbouring AI kingdoms breathe. The game is playable before December. Dad stress-tests the architecture weekly.</p>
+      <div class="tl-list">
+        <div class="tl-item">P05: Full AI Advisor Council — all 5 agents with memory and personality</div>
+        <div class="tl-item">P06: Multiplayer AI Kingdoms — neighbouring realms with diplomacy and war</div>
+        <div class="tl-item">All components integrated — one playable game session end to end</div>
+        <div class="tl-item">10 external playtesters recruited — one session each, written feedback</div>
+        <div class="tl-item">Dad reviews Python architecture — performance optimisation weekly</div>
+        <div class="tl-item">Steam page live — wishlist campaign begins before launch</div>
+      </div>
+    </div>
+    <div class="tl-phase p3">
+      <div class="tl-bg">III</div>
+      <div class="tl-tag">// Phase 3 · The Throne</div>
+      <div class="tl-title">Launch & Seed</div>
+      <div class="tl-dates">Nov–Dec 2026 · then $50K Jan 2027</div>
+      <p class="tl-body">MVP live. First 100 players recruited from r/StrategyGames and Twitter. Every session logged. Every piece of feedback acted on within 24 hours. $50,000 deploys on 1 January 2027 — no conditions. Elon did not wait for perfect. Neither does this kingdom.</p>
+      <div class="tl-list">
+        <div class="tl-item">Nov: MVP playable — text-based, 5 AI advisors, economy, events</div>
+        <div class="tl-item">Dec: First 100 players — 3 sessions each, retention measured</div>
+        <div class="tl-item">Dec: Steam Early Access page — wishlist target: 1,000 before Jan</div>
+        <div class="tl-item">1 Jan 2027: $50,000 deployed — Godot frontend, server infrastructure</div>
+        <div class="tl-item">Jan–Mar: Godot visual layer built on proven text backend</div>
+        <div class="tl-item">If MVP fails: rebuild. The text version took 6 months. Version 2 takes 3.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ELON STANDARD -->
+<div style="background:var(--bg);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:80px 0">
+<div class="wrap">
+  <div class="s-tag">The Standard</div>
+  <div class="s-title">Elon Musk in 2027.<br><span class="blood">Not inspiration.</span><br>A specific operating benchmark.</div>
+  <p class="s-body">The biggest mistake young game developers make is spending 3 months on graphics before the game is fun. The second biggest is waiting for permission. Here is what Musk's operating standard looks like translated into this specific war room.</p>
+  <div class="elon-grid">
+    <div class="elon-card">
+      <div class="ec-eyebrow blood">// Musk's actual mistake rule</div>
+      <div class="ec-title">Every game studio ever: graphics first. Then no game.</div>
+      <p class="ec-body">Month 1: 3D assets. Month 2: animations. Month 3: particle effects. Month 4: still no gameplay. This is the graveyard every ambitious game developer ends up in. Musk's equivalent at SpaceX: build the rocket, not the launch pad. The rocket is the text-based kingdom engine. The launch pad is the visual layer.</p>
+      <div class="ec-box blood">Rule: if the text version is not compelling, no amount of graphics will save it. Build the text version first. Make it undeniable. Then add visuals.</div>
+    </div>
+    <div class="elon-card">
+      <div class="ec-eyebrow gold">// What that means for Realm Engine</div>
+      <div class="ec-title">P01 is a Python script. That is the correct starting point.</div>
+      <p class="ec-body">Kingdom state as Python dataclasses. Population, food, gold, morale — five integers. That is the entire game on Day 1. By Week 2, those five integers change based on events. By Week 4, an AI minister comments on them. By Week 12, a player has governed for 100 turns and does not want to stop. That is the test. If it passes, Godot begins.</p>
+      <div class="ec-box gold">The decision: build Godot and Python backend simultaneously from Week 1. Two parallel tracks. One game. Neither waits for the other. The backend logic is the foundation. The Godot layer is the skin. Both grow at the same pace.</div>
+    </div>
+    <div class="elon-card">
+      <div class="ec-eyebrow blood">// Elon on speed</div>
+      <div class="ec-title">"Move fast. The only question is what is preventing this from being done today."</div>
+      <p class="ec-body">At Tesla and SpaceX, Musk's operating question in every meeting is: what is the physical constraint preventing this from being faster? Not "how long is the schedule?" Not "what does the process say?" What specific thing, today, is in the way? For Realm Engine: P01 can be written in one day. P02 in three days. The AI advisor is one API call and a system prompt. Nothing is preventing Week 2 from being the finish line for P01.</p>
+      <div class="ec-box blood">P01 deadline: 10 days from first line of code. No exceptions. No extensions. The kingdom state engine runs or the war room fails.</div>
+    </div>
+    <div class="elon-card">
+      <div class="ec-eyebrow gold">// Elon on age and timing</div>
+      <div class="ec-title">At 22, Musk had not built anything significant yet. He was studying. Same position. Different decade.</div>
+      <p class="ec-body">Musk was 22 at Queen's University in Ontario. No startup. No product. No funding. What he had was an obsession with consequential problems and the willingness to work harder than anyone in the room. At 22, with 10,000 hours of gaming intuition, a Python environment, and a father with 30 years of software engineering available as a technical director — the starting conditions are better than Musk's were.</p>
+      <div class="ec-box gold">The 10,000 gaming hours are not a hobby. They are the product research that no competitor can replicate. Use them to make decisions at every stage.</div>
+    </div>
+  </div>
+  <div class="daily-blood">
+    <div class="daily-blood-title">Every day must produce something that did not exist the day before.</div>
+    <div class="daily-cols">
+      <div class="dc"><div class="dc-label">IGCSE DAY</div><div class="dc-body">One past paper completed, marked, and every wrong answer diagnosed before sleep. No exceptions. The exam is a weapon — treat it as one.</div></div>
+      <div class="dc"><div class="dc-label">BUILD DAY</div><div class="dc-body">A GitHub commit with working Python code. Not planned. Not partially written. Code that runs, produces output, and extends the kingdom engine in a measurable direction.</div></div>
+      <div class="dc"><div class="dc-label">GAME DAY</div><div class="dc-body">One gameplay session per day — either in Realm Engine itself or in a reference game (Civilization, CK3, Victoria 3). Write one design decision in the notebook afterward. Every hour of gaming is now research.</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- IGCSE -->
+<section id="igcse">
+<div class="wrap">
+  <div class="s-tag">IGCSE War Room · 3 Months</div>
+  <div class="s-title">Five subjects.<br><span class="gold">Five weapons.</span></div>
+  <p class="s-body">These are not studied as school subjects. Each one is the specific tool that one component of Realm Engine requires. The exam proves mastery. The game applies it. They are the same activity.</p>
+  <div class="subj-grid">
+    <div class="subj-card">
+      <div class="sc-code">0580</div>
+      <div class="sc-name">Mathematics</div>
+      <div class="sc-weeks">Weeks 1–12 · daily</div>
+      <div class="sc-bar"><div class="sc-fill" style="width:100%"></div></div>
+      <div class="sc-map">Probability → random event generation. Statistics → population modelling. Sequences → economic compound growth. Every formula runs inside the kingdom engine.</div>
+    </div>
+    <div class="subj-card">
+      <div class="sc-code">0620</div>
+      <div class="sc-name">Chemistry</div>
+      <div class="sc-weeks">Weeks 3–12 · daily</div>
+      <div class="sc-bar"><div class="sc-fill" style="width:88%"></div></div>
+      <div class="sc-map">Le Chatelier equilibrium → kingdom stability and recovery from shocks. Rate of reaction → speed of economic cascades. Stoichiometry → resource consumption ratios in the game engine.</div>
+    </div>
+    <div class="subj-card">
+      <div class="sc-code">0625</div>
+      <div class="sc-name">Physics</div>
+      <div class="sc-weeks">Weeks 1–10 · 3×/week</div>
+      <div class="sc-bar"><div class="sc-fill" style="width:74%"></div></div>
+      <div class="sc-map">Energy conservation → resource flow constraints. Wave motion → population boom/bust cycles. Forces and equilibrium → military balance between kingdoms.</div>
+    </div>
+    <div class="subj-card">
+      <div class="sc-code">0478</div>
+      <div class="sc-name">Computer Science</div>
+      <div class="sc-weeks">Weeks 1–12 · daily</div>
+      <div class="sc-bar"><div class="sc-fill" style="width:100%"></div></div>
+      <div class="sc-map">Algorithms → AI advisor decision trees. Data structures → kingdom state as typed Python dataclasses. Pseudocode written before every function. State machines model NPC behaviour.</div>
+    </div>
+    <div class="subj-card">
+      <div class="sc-code">0500</div>
+      <div class="sc-name">English Language</div>
+      <div class="sc-weeks">Weeks 1–12 · 3×/week</div>
+      <div class="sc-bar"><div class="sc-fill" style="width:68%"></div></div>
+      <div class="sc-map">Directed writing → every AI advisor's personality prompt. Narrative writing → event text that players remember. Comprehension → analysing what makes great game writing feel alive.</div>
+    </div>
+  </div>
+  <div class="routine-table">
+    <div class="rt-hdr">// Daily Routine · Phase 1 · Mon–Sat · 9hrs active</div>
+    <div class="rt-row"><div class="rt-time">06:00–07:00</div><div class="rt-task">Play one reference game session — Civilization, CK3, or Victoria 3. Write one design observation in the notebook: what made this decision feel meaningful? This is research, not leisure.</div><div class="rt-type proj">RESEARCH</div></div>
+    <div class="rt-row"><div class="rt-time">07:00–09:00</div><div class="rt-task">Mathematics 0580 — 2hrs. Probability and statistics applied directly to Realm Engine event system. Every formula coded as a Python function after the maths exercise is complete.</div><div class="rt-type igcse">IGCSE</div></div>
+    <div class="rt-row"><div class="rt-time">09:00–11:00</div><div class="rt-task">Computer Science 0478 — 2hrs. Pseudocode for current project component written on paper before terminal is opened. Dad reviews algorithm design at end of session.</div><div class="rt-type igcse">IGCSE + CS</div></div>
+    <div class="rt-row"><div class="rt-time">11:00–13:00</div><div class="rt-task">Python build session — implement what was pseudocoded this morning. Kingdom engine, AI advisor, event system. Every session ends with a commit, a test run, and a printed kingdom state.</div><div class="rt-type proj">BUILD</div></div>
+    <div class="rt-row"><div class="rt-time">13:00–14:00</div><div class="rt-task">Lunch. No screens. No planning. The subconscious solves problems during rest. Non-negotiable.</div><div class="rt-type rest">RECOVERY</div></div>
+    <div class="rt-row"><div class="rt-time">14:00–15:30</div><div class="rt-task">Chemistry 0620 — 90min. Le Chatelier equilibrium mapped to kingdom stability modelling. Every concept applied to Realm Engine immediately — theory and code in the same session.</div><div class="rt-type igcse">IGCSE</div></div>
+    <div class="rt-row"><div class="rt-time">15:30–17:00</div><div class="rt-task">English Language 0500 — 90min. Write AI advisor dialogue for P02 — the Minister character's personality prompt. Every English writing task produces a game asset, not a throwaway exercise.</div><div class="rt-type igcse">IGCSE + GAME</div></div>
+    <div class="rt-row"><div class="rt-time">17:00–19:00</div><div class="rt-task">Physics 0625 or extended build session. Resource flow constraints in the engine modelled using energy conservation principles. GitHub commit before 19:00 regardless of state.</div><div class="rt-type proj">BUILD</div></div>
+    <div class="rt-row"><div class="rt-time">21:00–22:00</div><div class="rt-task">End-of-day log: what ran, what broke, one gameplay decision made. Design notebook entry. Sunday is full rest. The kingdom runs without its ruler one day per week.</div><div class="rt-type rest">LOG + COMMIT</div></div>
+  </div>
+</div>
+</section>
+
+<!-- PROJECTS -->
+<div class="divider" id="projects">
+<div class="wrap"><section>
+  <div class="s-tag">6 Ladder Projects · Jun–Nov 2026</div>
+  <div class="s-title">Six projects.<br>One <span class="gold">living world.</span></div>
+  <p class="s-body">Each project is one layer of the civilization. Stack them in order. The kingdom cannot breathe without the state engine. The advisors cannot speak without the economy. Build the foundation. Every layer unlocks the next.</p>
+
+  <div class="phase-label"><span class="ph-badge study">PHASE 1 · IGCSE PARALLEL · Weeks 1–12</span><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">Text-first. If it is not fun as text, graphics will not save it.</span></div>
+  <div class="proj-grid" style="margin-bottom:32px">
+    <div class="proj-card">
+      <div class="proj-head"><span class="pj-num">P 01</span><span class="pj-title">Kingdom State Engine</span></div>
+      <div class="pj-week">Weeks 1–2 · Pure Python · Dataclasses</div>
+      <p class="pj-desc">The beating heart of Realm Engine. Python dataclasses modelling the complete kingdom state: population (current, growth rate, morale), food (reserves, production, consumption), land (farmed, wild, total), treasury (gold, income, expenditure), military (soldiers, equipment, training level), and five discrete morale factors (hunger, safety, justice, prosperity, health). Every turn, these numbers update according to deterministic rules. Events modify them probabilistically. This is the engine that everything else plugs into. It must be clean, typed, and testable before any AI is introduced.</p>
+      <div class="pj-igcse">0580 Sequences → compound growth formulas for population and treasury · 0580 Probability → event trigger thresholds · 0478 Data structures → typed dataclasses as the state representation</div>
+      <div class="pj-tags"><span class="pj-tag">Python</span><span class="pj-tag">Dataclasses</span><span class="pj-tag">State machine</span><span class="pj-tag">pytest</span><span class="pj-tag">Type hints</span></div>
+    </div>
+    <div class="proj-card">
+      <div class="proj-head"><span class="pj-num">P 02</span><span class="pj-title">AI Advisor — The Minister</span></div>
+      <div class="pj-week">Weeks 3–4 · Python + OpenAI API · LangChain memory</div>
+      <p class="pj-desc">The first AI citizen of Realm Engine. Minister Seraph — royal advisor, cautious, experienced, always speaks in measured sentences — is implemented as a LangChain agent with a persistent memory buffer storing the last 50 turns of kingdom events. The player asks: "Should we raise taxes?" The Minister consults kingdom state (food reserves, population morale, treasury level), recalls that the last tax increase three years ago caused unrest, and responds in character. Not a chatbot. A reasoning agent with context, personality, and a viewpoint that evolves as the kingdom changes.</p>
+      <div class="pj-igcse">0500 Directed writing → Minister's personality prompt is a character study exercise · 0478 Algorithms → decision tree governing when Minister is alarmed vs reassured · 0620 Equilibrium → Minister's judgements model kingdom balance</div>
+      <div class="pj-tags"><span class="pj-tag">Python</span><span class="pj-tag">OpenAI API</span><span class="pj-tag">LangChain</span><span class="pj-tag">Memory buffer</span><span class="pj-tag">Character prompt engineering</span></div>
+    </div>
+    <div class="proj-card">
+      <div class="proj-head"><span class="pj-num">P 03</span><span class="pj-title">Economy & Event Engine</span></div>
+      <div class="pj-week">Weeks 5–10 · Python + probability system</div>
+      <p class="pj-desc">The engine that makes the kingdom feel alive and dangerous. A weighted random event system with 80+ events across six categories: weather (drought, flood, perfect harvest), disease (minor illness, spreading plague, physician arrival), conflict (border raid, bandit attack, war declaration), economic (merchant arrival, trade route opening, market crash), political (noble rebellion, popular uprising, foreign diplomat), and divine (oracle prophecy, religious festival, temple desecration). Each event modifies kingdom state, triggers advisor reactions, and cascades into secondary effects over multiple turns. A drought does not just reduce food — it increases migration, reduces tax revenue, increases disease risk, and causes morale decline over 3 turns.</p>
+      <div class="pj-igcse">0580 Probability → weighted event generation · 0620 Rate of reaction → cascade speed modelling · 0625 Wave motion → multi-turn event ripple effects · 0478 Algorithms → event resolution decision tree</div>
+      <div class="pj-tags"><span class="pj-tag">Python</span><span class="pj-tag">Weighted random</span><span class="pj-tag">Event cascade</span><span class="pj-tag">80+ events</span><span class="pj-tag">Multi-turn effects</span></div>
+    </div>
+    <div class="proj-card">
+      <div class="proj-head"><span class="pj-num">P 04</span><span class="pj-title">Godot Kingdom Interface</span></div>
+      <div class="pj-week">Weeks 10–12 · Godot 4 · GDScript · WebSocket · Built in parallel with backend</div>
+      <p class="pj-desc">The visual layer built simultaneously with the Python backend — not after it. A Godot 4 project with four core scenes: the Kingdom Map (a tilemap showing territory, settlements, borders, and army positions), the Resource Bar (population, food, gold, morale rendered as animated UI components), the Advisor Panel (character portraits with dialogue bubbles that receive real-time responses from the Python AI agents via WebSocket), and the Event Card System (fullscreen animated cards triggered by game events — drought, plague, trade, war — each with art, title, and consequence text). GDScript handles the frontend rendering and user interaction. FastAPI WebSocket pushes kingdom state updates every turn. The two layers speak the same JSON protocol. By Week 12, a player clicks on the map to issue orders, watches the kingdom react visually, and reads their advisor's response in a portrait panel. This is not a prototype. This is the game.</p>
+      <div class="pj-igcse">0478 Networks → WebSocket protocol between Godot and FastAPI · 0478 Data transmission → JSON kingdom state schema · 0625 Waves → animated event card timing curves use wave equations</div>
+      <div class="pj-tags"><span class="pj-tag">Godot 4</span><span class="pj-tag">GDScript</span><span class="pj-tag">WebSocket client</span><span class="pj-tag">Tilemap</span><span class="pj-tag">AnimationPlayer</span><span class="pj-tag">JSON protocol</span></div>
+    </div>
+  </div>
+
+  <div class="phase-label"><span class="ph-badge build">PHASE 2 · FULL-TIME BUILD · Weeks 13–24</span><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">10–14 hrs/day · 6 days/week · the forge is lit</span></div>
+  <div class="proj-grid">
+    <div class="proj-card">
+      <div class="proj-head"><span class="pj-num">P 05</span><span class="pj-title">Full AI Advisor Council</span><span class="mvp-badge">MVP CORE</span></div>
+      <div class="pj-week">Weeks 13–18 · LangGraph · Multi-agent framework · PostgreSQL memory</div>
+      <p class="pj-desc">The full council of five AI advisors — each a distinct agent with personality, memory, expertise, and agenda. General Vorak (military, aggressive, loyal to a fault, remembers every battle), Merchant Aldric (economic, self-interested, always calculating profit, holds grudges against kingdoms that defaulted on debts), Physician Miriam (health, compassionate, loses patience when resources are diverted from medicine), Scholar Lysander (research and philosophy, detached, occasionally prophetic), and High Priest Orin (religious authority, politically shrewd, believes the kingdom's fate is divine). Advisors disagree. Vorak pushes for war when Aldric counsels trade. Miriam clashes with Vorak over military spending during plague. These tensions are not scripted — they emerge from each agent's independent reasoning about the same kingdom state.</p>
+      <div class="pj-igcse">0500 Character writing → each advisor's system prompt is a complete character study · 0478 Algorithms → agent routing logic · 0620 Equilibrium → advisor tensions model competing forces in balance</div>
+      <div class="pj-tags"><span class="pj-tag">LangGraph</span><span class="pj-tag">Multi-agent</span><span class="pj-tag">PostgreSQL memory</span><span class="pj-tag">5 distinct AI agents</span><span class="pj-tag">Emergent conflict</span></div>
+    </div>
+    <div class="proj-card p6">
+      <div class="proj-head"><span class="pj-num" style="background:rgba(139,42,42,0.12);color:var(--blood);border-color:rgba(139,42,42,0.25)">P 06</span><span class="pj-title">Multiplayer AI Kingdoms</span><span class="mvp-badge">FULL MVP</span></div>
+      <div class="pj-week">Weeks 19–24 · LangGraph orchestration · PostgreSQL · Dad's distributed systems experience</div>
+      <p class="pj-desc">The feature that separates Realm Engine from every other AI game. Neighbouring kingdoms — Mordan, the Sunken Isles, the Northern Confederacy — are not background scenery. Each is governed by its own AI ruler agent, with its own advisor council, its own kingdom state, and its own strategic agenda. The AI ruler of Mordan remembers that the player's kingdom defaulted on a treaty in Year 23. The Sunken Isles AI has been accumulating a trade surplus and is now negotiating from a position of strength. These inter-kingdom relationships evolve over hundreds of turns without any scripting. A player can send a diplomat, offer a marriage alliance, declare war, propose a non-aggression pact, or flood a foreign market with cheap grain — and the AI kingdoms respond with reasoning, not with lookup tables. Dad architects the distributed session management so multiple kingdoms can run simultaneously without blocking the player's turn.</p>
+      <div class="pj-igcse">0480 distributed systems concepts map directly to multi-kingdom orchestration · 0580 Game theory → Nash equilibrium in diplomacy · 0620 Le Chatelier → system-wide balance when one kingdom gains power</div>
+      <div class="pj-tags"><span class="pj-tag">LangGraph orchestration</span><span class="pj-tag">Multi-kingdom AI</span><span class="pj-tag">Diplomacy engine</span><span class="pj-tag">PostgreSQL</span><span class="pj-tag">Async Python</span><span class="pj-tag">Dad's architecture</span></div>
+    </div>
+  </div>
+</section></div>
+</div>
+
+<!-- AI ADVISORS -->
+<div class="advisor-section" id="advisors">
+<div class="wrap"><section>
+  <div class="s-tag">The AI Advisor Council</div>
+  <div class="s-title">Five agents.<br>Five <span class="gold">agendas.</span><br>Zero scripted responses.</div>
+  <p class="s-body">Every advisor in Realm Engine is a live AI agent — not a lookup table, not a scripted character, not a decision tree. They remember the past. They have opinions. They disagree with each other. They surprise the player. That is what has never existed in a strategy game before.</p>
+  <div class="advisor-grid">
+    <div class="adv-card">
+      <div class="adv-role">// Military</div>
+      <div class="adv-icon">⚔️</div>
+      <div class="adv-name">General Vorak</div>
+      <p class="adv-desc">Aggressive, loyal, honour-bound. Has led the army for 22 years. Remembers every battle, every casualty, every ruler who wasted soldiers on pointless campaigns. Pushes for strength from a position of strength — never negotiation from weakness.</p>
+      <div class="adv-sample">Mordan's army crossed our border twice in Year 40 and Year 44. A third incursion with no response will invite a fourth. I recommend we double the garrison at Fort Aldenmoor before winter.</div>
+    </div>
+    <div class="adv-card">
+      <div class="adv-role">// Economy</div>
+      <div class="adv-icon">💰</div>
+      <div class="adv-name">Merchant Aldric</div>
+      <p class="adv-desc">Self-interested, calculating, genuinely brilliant. Believes almost every problem is economic in root and solution. Holds grudges against kingdoms that have cheated him commercially. Will sacrifice short-term loyalty for long-term profit — and is honest about it.</p>
+      <div class="adv-sample">War with Mordan would cost 800 gold minimum and destroy the eastern trade route worth 45 gold per month. The treasury cannot absorb both. I propose a trade embargo first — it hurts them more than it hurts us.</div>
+    </div>
+    <div class="adv-card">
+      <div class="adv-role">// Health</div>
+      <div class="adv-icon">⚕️</div>
+      <div class="adv-name">Physician Miriam</div>
+      <p class="adv-desc">Compassionate, precise, increasingly frustrated by rulers who treat people as numbers. Has watched three plagues kill thousands while armies were funded instead of hospitals. Speaks plainly when lives are at risk. Will not soften her counsel for political convenience.</p>
+      <div class="adv-sample">The northern plague has reached 12% infection rate. If we do not divert 200 gold from military reserves to the physician corps this turn, we will lose 400 people by winter. I will not pretend otherwise to spare your comfort.</div>
+    </div>
+    <div class="adv-card">
+      <div class="adv-role">// Knowledge</div>
+      <div class="adv-icon">📜</div>
+      <div class="adv-name">Scholar Lysander</div>
+      <p class="adv-desc">Detached, historically minded, occasionally prophetic. Has studied the rise and fall of seventeen kingdoms and sees patterns the others cannot. Rarely speaks, but when he does, the room goes quiet. His long-term perspective frustrates advisors focused on the current crisis.</p>
+      <div class="adv-sample">Every kingdom that raised taxes three consecutive years in a period of food scarcity eventually faced revolt — without exception in my records. I offer this not as opinion, but as documented pattern. The decision is yours.</div>
+    </div>
+  </div>
+
+  <!-- CHAT DEMO -->
+  <div style="font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:12px"><span style="display:block;width:20px;height:1px;background:var(--gold)"></span>// Live session demo · Kingdom of Valdris · Year 47</div>
+  <div class="chat-demo">
+    <div class="cd-header">
+      <div style="display:flex;gap:6px"><div style="width:9px;height:9px;border-radius:50%;background:#8B2A2A"></div><div style="width:9px;height:9px;border-radius:50%;background:#8B6A2A"></div><div style="width:9px;height:9px;border-radius:50%;background:#2A6A2A"></div></div>
+      <div class="cd-title">REALM ENGINE · TERMINAL</div>
+      <div class="cd-year">KINGDOM OF VALDRIS · YEAR 47 · TREASURY: 847 GOLD · POPULATION: 6,200</div>
+    </div>
+    <div class="cd-body">
+      <div class="cm event">⚔ TURN 47 · NORTHERN PLAGUE REACHES CAPITAL DISTRICT · 12% INFECTION RATE</div>
+      <div class="cm advisor"><div class="cm-who">⚕️ Physician Miriam</div>Your Majesty. The plague has entered the capital. I need 200 gold for the physician corps immediately. Every turn we delay costs lives I cannot recover.</div>
+      <div class="cm advisor"><div class="cm-who">⚔️ General Vorak</div>With respect to Miriam — and I have great respect — Mordan's army has been sighted three leagues from Fort Aldenmoor. If we strip the military fund, we invite attack while weakened.</div>
+      <div class="cm player"><div class="cm-who">YOU · RULER OF VALDRIS</div>What does our treasury situation actually allow? Give me the honest numbers.</div>
+      <div class="cm advisor"><div class="cm-who">💰 Merchant Aldric</div>Honest numbers: 847 gold. Physician corps costs 200. Garrison reinforcement costs 300. Winter food reserves need 250 to be safe. That is 750 total against 847. Possible — but one unexpected event and we default. I would borrow 300 from the Merchant Guild at 8% annual interest before committing everything.</div>
+      <div class="cm advisor"><div class="cm-who">📜 Scholar Lysander</div>I note that in Year 23 of the Tarethian dynasty, a ruler faced this exact choice. He funded the army. The plague killed 31% of his population over three winters. The army never had enough soldiers to defend the weakened kingdom. Mordan absorbed the territory in Year 29. I offer this without recommendation.</div>
+      <div class="cm player"><div class="cm-who">YOU · RULER OF VALDRIS</div>Fund the physician corps. Negotiate the Guild loan. Hold the garrison at current strength and post observers to the Aldenmoor road.</div>
+      <div class="cm advisor"><div class="cm-who">⚕️ Physician Miriam</div>A sound decision, Majesty. The corps will mobilise by morning. We should see infection rate fall within two turns if we act consistently. Thank you.</div>
+      <div class="cm advisor"><div class="cm-who">⚔️ General Vorak</div>Understood. I will position observers as instructed. If Mordan moves, you will know within hours. I only ask that we revisit garrison strength after the plague is contained.</div>
+      <div class="cm event">✓ PHYSICIAN CORPS FUNDED · GUILD LOAN SECURED AT 8% · PLAGUE RESPONSE ACTIVE · TURN COMPLETE</div>
+    </div>
+  </div>
+</section></div>
+</div>
+
+<!-- TECH STACK + MARKET -->
+<section id="market">
+<div class="wrap">
+  <div class="s-tag">Tech Stack & Market</div>
+  <div class="s-title">Text first.<br><span class="gold">Godot second.</span><br>Platform third.</div>
+  <p class="s-body">The build sequence is non-negotiable. Text version proves the game is fun. Godot adds the visual layer that scales it. The platform architecture unlocks the business that goes beyond a single game.</p>
+
+  <div class="stack-grid">
+    <div class="stack-card">
+      <div class="sk-layer gold">// Game Engine · Python</div>
+      <div class="sk-name">Kingdom Logic Layer</div>
+      <p class="sk-body">FastAPI backend serving the kingdom state machine, event engine, and turn resolution. PostgreSQL stores kingdom history, advisor memory, and inter-kingdom relationship state. Redis caches active session state for sub-100ms turn responses. Pure Python — no game engine yet.</p>
+      <div class="sk-tech">Python · FastAPI · PostgreSQL · Redis · pytest</div>
+    </div>
+    <div class="stack-card">
+      <div class="sk-layer green">// AI Layer · Agents</div>
+      <div class="sk-name">Advisor Intelligence</div>
+      <p class="sk-body">LangGraph orchestrates the five advisor agents and the AI kingdom rulers. Each agent has a persistent memory store in PostgreSQL. OpenAI API for inference. LangChain for memory management and context window optimisation. Dad's architecture ensures agents do not block each other during multi-kingdom turns.</p>
+      <div class="sk-tech">LangGraph · LangChain · OpenAI API · Vector memory · Async Python</div>
+    </div>
+    <div class="stack-card">
+      <div class="sk-layer blood">// Frontend · Godot · From Day 1</div>
+      <div class="sk-name">Godot Visual Layer</div>
+      <p class="sk-body">Godot 4 (free, open source, Python-like GDScript) is built in parallel with the Python backend from Week 1 — not as an afterthought. The backend drives logic via FastAPI WebSocket. Godot renders it: kingdom map, advisor portraits, event cards, resource bars. Both layers grow together. If one breaks, the other continues. Dad reviews Godot architecture weekly alongside the Python layer.</p>
+      <div class="sk-tech">Godot 4 · GDScript · WebSocket · REST API · Tilemap · AnimationPlayer</div>
+    </div>
+  </div>
+
+  <div class="mkt-grid">
+    <div class="mkt-card"><div class="mkt-num">3.2B</div><div class="mkt-label">Global gamers as of 2025 — addressable audience for a compelling strategy game</div></div>
+    <div class="mkt-card"><div class="mkt-num">$28B</div><div class="mkt-label">PC strategy game market size — the genre that rewards depth over graphics</div></div>
+    <div class="mkt-card"><div class="mkt-num">$0</div><div class="mkt-label">Direct competitors with AI advisors that reason, remember, and genuinely disagree</div></div>
+    <div class="mkt-card"><div class="mkt-num">1968</div><div class="mkt-label">Year Hamurabi was released — text-based, no graphics, influenced generations. The proof of concept already exists.</div></div>
+  </div>
+
+  <div class="earn-grid">
+    <div class="earn-card bear">
+      <div class="ec-scen">Bear · 12 months</div>
+      <div class="ec-mo">$500–$2K</div>
+      <div class="ec-ann">/month · indie subscriptions</div>
+      <p class="ec-body">Small dedicated playerbase. Text version compelling but visual layer incomplete. Revenue from Patreon and itch.io supporters. System improving. Community growing slowly. Do not stop.</p>
+    </div>
+    <div class="earn-card base">
+      <div class="ec-scen">Base · 12 months</div>
+      <div class="ec-mo">$5K–$15K</div>
+      <div class="ec-ann">/month · Steam Early Access</div>
+      <p class="ec-body">Steam Early Access launch with Godot frontend. 5,000–15,000 players at $14.99. Subscription tier for premium advisor packs. Educational licensing to universities for economics teaching.</p>
+    </div>
+    <div class="earn-card bull">
+      <div class="ec-scen">Bull · 12 months</div>
+      <div class="ec-mo">$30K–$100K</div>
+      <div class="ec-ann">/month · viral moment</div>
+      <p class="ec-body">A streamer or YouTuber plays Realm Engine. The AI advisor interaction goes viral. 100,000+ wishlists. Platform licensing deals for the AI agent architecture. Educational contracts with school systems and universities.</p>
+    </div>
+  </div>
+
+  <div style="background:var(--blood-dim);border:1px solid rgba(139,42,42,0.2);border-radius:6px;padding:16px 20px;font-family:var(--mono);font-size:11px;color:rgba(200,120,120,0.8);line-height:1.7">
+    <span style="color:var(--blood);font-weight:700">HONEST RISK STATEMENT // </span>The $50,000 may produce nothing commercially significant. Most indie games fail. The text version may not be compelling enough to retain players. The AI advisor costs — OpenAI API at scale — may exceed revenue at launch pricing. None of this changes the build plan. The father deploying this capital has accepted full loss. The education Gerald receives building Realm Engine — multi-agent systems, LangGraph, distributed state management, game design — is worth the tuition regardless of the commercial outcome. Build it. Ship it. Learn from what breaks.
+  </div>
+</div>
+</section>
+
+<!-- ROADMAP -->
+<div class="divider" id="roadmap">
+<div class="wrap"><section>
+  <div class="s-tag">Roadmap · 12 Months</div>
+  <div class="s-title">Four quarters.<br><span class="gold">One living world.</span></div>
+  <div class="rm-grid">
+    <div class="rm-card q1"><div class="rm-qtr">// Q1 · Jun–Sep 2026</div><div class="rm-title">IGCSE + P01–P04</div><div class="rm-list"><div class="rm-item">All 5 IGCSE subjects studied as engineering tools</div><div class="rm-item">P01: Kingdom state engine — runs by Week 2</div><div class="rm-item">P02: Minister Seraph AI advisor — alive by Week 4</div><div class="rm-item">P03: 80+ event engine with cascades — Week 10</div><div class="rm-item">P04: Chat governance terminal — Week 12</div><div class="rm-item">First playable session — governs for 100 turns</div><div class="rm-item">10 reference game design observations in notebook</div></div></div>
+    <div class="rm-card q2"><div class="rm-qtr">// Q2 · Oct–Nov 2026</div><div class="rm-title">P05 + P06 · Full MVP</div><div class="rm-list"><div class="rm-item">IGCSE done — full-time forge begins</div><div class="rm-item">P05: Full 5-advisor council with emergent conflict</div><div class="rm-item">P06: 3 AI neighbouring kingdoms with memory</div><div class="rm-item">Complete game session: birth to fall of a kingdom</div><div class="rm-item">10 external playtesters — 3 sessions each</div><div class="rm-item">Steam page live — wishlist campaign begins</div><div class="rm-item">itch.io free demo launched to r/StrategyGames</div></div></div>
+    <div class="rm-card q3"><div class="rm-qtr">// Q3 · Jan–Mar 2027</div><div class="rm-title">$50K · Godot Layer</div><div class="rm-list"><div class="rm-item">$50,000 deployed 1 January 2027</div><div class="rm-item">Godot 4 frontend build begins on proven backend</div><div class="rm-item">Kingdom map with animated events</div><div class="rm-item">Character portrait panel for advisor council</div><div class="rm-item">Steam Early Access launch — target: 5,000 copies</div><div class="rm-item">Community Discord server — player feedback loop</div></div></div>
+    <div class="rm-card q4"><div class="rm-qtr">// Q4 · Apr–Jun 2027</div><div class="rm-title">Scale · Platform</div><div class="rm-list"><div class="rm-item">Educational licensing — economics curriculum pilot</div><div class="rm-item">Platform architecture — multiple historical settings</div><div class="rm-item">Space empire setting on same engine (Year 2 preview)</div><div class="rm-item">Laney College applications in progress</div><div class="rm-item">Game runs without daily presence — team or automation</div><div class="rm-item">Series A if Steam metrics justify: $500K raise target</div></div></div>
+  </div>
+</section></div>
+</div>
+
+<!-- CLOSING -->
+<div class="closing">
+  <span class="cl-crown">♛</span>
+  <div class="cl-eyebrow">REALM ENGINE · AI CIVILIZATION SIMULATOR · WAR ROOM · JUN 2026</div>
+  <div class="cl-title">The most advanced strategy game ever built starts as a Python script.</div>
+  <p class="cl-body">The original Hamurabi was text. No graphics. No sound. It shaped an entire generation of game designers. Realm Engine begins where Hamurabi ended — with Godot and Python built simultaneously from Day 1, in a terminal in Harare, in June 2026. By December the kingdom breathes visually. By January the seed capital arrives. By June 2027, a Zimbabwean developer ships the world's first civilization simulator where every character is a live AI agent. That is not a small thing.</p>
+  <div class="cl-stats">
+    <div class="cl-stat"><div class="csn">10K</div><div class="csl">Gaming hours · the research</div></div>
+    <div class="cl-stat"><div class="csn">6</div><div class="csl">Projects · one kingdom</div></div>
+    <div class="cl-stat"><div class="csn">5</div><div class="csl">AI advisors · zero scripts</div></div>
+    <div class="cl-stat"><div class="csn">$50K</div><div class="csl">Seed · 1 Jan 2027</div></div>
+  </div>
+  <a href="#projects" class="btn-gold" style="font-size:12px;padding:13px 36px">Begin the War Room</a>
+</div>
+
+</main>
+
+<footer>
+  <div class="footer-l">REALM ENGINE // AI CIVILIZATION SIMULATOR // WAR ROOM // Jun 2026 → Dec 2026</div>
+  <div class="footer-r">Harare → Silicon Valley · Seed $50,000 · 1 Jan 2027</div>
+</footer>
+
+<script>
+const navBtns=document.querySelectorAll('.nav-btn');
+const sections=['mission','hamurabi','timeline','igcse','projects','advisors','market','roadmap'];
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(id=>{const el=document.getElementById(id);if(el&&window.scrollY>=el.offsetTop-120)cur=id;});
+  navBtns.forEach(b=>{b.classList.remove('active');if(b.getAttribute('href')==='#'+cur)b.classList.add('active');});
+},{passive:true});
+</script>
+</body>
+</html>
